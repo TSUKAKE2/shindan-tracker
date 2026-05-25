@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="診断士">
+<meta name="theme-color" content="#0f0f14">
+<title>中小企業診断士 Study Tracker</title>
+
+<!-- PWAアイコン用 (後でカスタム可) -->
+<link rel="apple-touch-icon" href="icon.png">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:#0f0f14; --surface:#16161f; --surface2:#1e1e2a;
+    --border:#2a2a38; --text:#e8e4dc; --muted:#666070; --dim:#3a3a4a;
+    --fin:#f59e0b; --ops:#f87171; --eco:#4a9eff; --biz:#34d399;
+    --law:#a78bfa; --sys:#22d3ee; --sme:#fb923c;
+    --ph1:#4a9eff; --ph2:#f87171; --ph3:#34d399;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:13px;line-height:1.6;max-width:680px;margin:0 auto;min-height:100vh;padding-bottom:60px;}
+  button{font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+  input{font-family:'Noto Sans JP',sans-serif;}
+
+  /* GRAIN */
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat:repeat;background-size:128px;}
+
+  /* HEADER */
+  .hdr{padding:16px 16px 0;border-bottom:1px solid var(--border);position:sticky;top:0;background:#0f0f14ee;backdrop-filter:blur(12px);z-index:100;}
+  .hdr-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:4px;}
+  h1{font-family:'Noto Serif JP',serif;font-size:20px;font-weight:900;}
+  .exam-box{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;}
+  .exam-num{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500;color:var(--ops);line-height:1;}
+  .exam-lbl{font-size:8px;color:var(--muted);margin-top:2px;}
+  .total-row{display:flex;justify-content:space-between;margin-bottom:4px;}
+  .mono9{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);}
+  .bar-track{height:4px;background:var(--dim);border-radius:2px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:2px;transition:width .5s;}
+
+  /* TAB BAR */
+  .tab-bar{display:flex;margin-top:10px;border-bottom:1px solid var(--border);}
+  .tab-btn{flex:1;padding:8px 2px 9px;background:none;border:none;border-bottom:2px solid transparent;
+    color:var(--muted);font-size:8.5px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .2s;}
+  .tab-btn.active{color:var(--text);border-bottom-color:var(--fin);}
+  .tab-btn .icon{font-size:13px;}
+
+  /* SECTIONS */
+  .body{padding:14px 14px 0;position:relative;z-index:1;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;}
+  .card-title{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+  .stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;}
+  .stat-num{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;line-height:1.2;}
+  .stat-lbl{font-size:9px;color:var(--muted);margin-top:4px;}
+
+  /* SUBJECT ROWS */
+  .subj-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:7px;}
+  .subj-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;}
+  .subj-name-row{display:flex;align-items:center;gap:7px;margin-bottom:3px;}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .subj-meta{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);padding-left:15px;}
+  .status-badge{font-size:9px;padding:2px 8px;border-radius:10px;}
+  .bar-track-lg{height:6px;background:var(--dim);border-radius:3px;overflow:hidden;margin:7px 0;}
+  .subj-mini-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+  .mini-stat{background:#0f0f14;border-radius:6px;padding:6px 8px;text-align:center;}
+  .mini-lbl{font-size:9px;color:var(--muted);margin-bottom:2px;}
+  .mini-val{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+
+  /* RECORD */
+  .input-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:7px;transition:border-color .2s;}
+  .input-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .chip-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+  .chip{padding:4px 9px;background:none;border:1px solid;border-radius:20px;font-size:10px;font-family:'IBM Plex Mono',monospace;transition:all .15s;}
+  .num-input{width:60px;padding:4px 6px;background:#0f0f14;border:1px solid var(--border);border-radius:6px;
+    color:var(--text);font-size:11px;text-align:center;outline:none;font-family:'IBM Plex Mono',monospace;}
+  .save-btn{width:100%;margin-top:14px;padding:14px;background:linear-gradient(135deg,var(--fin),var(--ops));
+    border:none;border-radius:10px;color:#0f0f14;font-size:13px;font-weight:700;letter-spacing:1px;transition:opacity .2s;}
+  .save-btn:disabled{opacity:.35;}
+
+  /* SCHEDULE */
+  .phase-tabs{display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-bottom:12px;}
+  .phase-tab{flex:1;padding:9px 4px;border:none;border-right:1px solid var(--border);font-size:11px;font-weight:600;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .2s;}
+  .phase-tab:last-child{border-right:none;}
+  .phase-tab span.sub{font-size:8px;opacity:.8;}
+  .dist-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+  .dist-row{display:grid;grid-template-columns:82px 1fr 34px;gap:6px;align-items:center;margin-bottom:5px;}
+  .dist-lbl{font-size:10px;}
+  .dist-bar{height:5px;background:var(--dim);border-radius:3px;overflow:hidden;}
+  .dist-num{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-align:right;}
+
+  /* WEEK BLOCK */
+  .week-block{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden;}
+  .week-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+  .week-stripe{width:3px;height:36px;border-radius:2px;flex-shrink:0;}
+  .week-info{flex:1;}
+  .week-label{font-family:'IBM Plex Mono',monospace;font-size:11px;}
+  .week-range{font-size:12px;font-weight:600;margin-top:1px;}
+  .week-focus{font-size:10px;color:var(--muted);margin-top:2px;}
+  .week-target{font-family:'IBM Plex Mono',monospace;font-size:10px;}
+  .week-arrow{font-size:14px;color:var(--muted);transition:transform .2s;}
+  .week-body{padding:0 14px 12px;}
+  .day-row{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px;}
+  .day-label{background:var(--ph1);border-radius:4px;padding:5px 0;text-align:center;color:#0f0f14;font-size:9px;font-weight:700;line-height:1.3;}
+  .day-content{background:#0f0f14;border-radius:6px;padding:7px 10px;}
+  .day-main{font-size:11px;font-weight:600;margin-bottom:3px;}
+  .day-sub{font-size:10px;color:var(--muted);margin-bottom:5px;}
+  .slot-row{display:flex;gap:4px;flex-wrap:wrap;}
+  .slot{font-size:9px;padding:2px 7px;border-radius:10px;font-family:'IBM Plex Mono',monospace;}
+
+  /* HISTORY */
+  .hist-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:7px;position:relative;}
+  .hist-top{display:flex;justify-content:space-between;align-items:center;}
+  .hist-bar{display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden;margin:7px 0;}
+  .hist-tags{display:flex;flex-wrap:wrap;gap:4px;}
+  .del-btn{position:absolute;top:10px;right:12px;background:none;border:1px solid #333;border-radius:4px;color:var(--muted);font-size:8px;padding:2px 7px;}
+
+  /* ALERT */
+  .alert-bad{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:11px;line-height:1.7;}
+  .alert-ok{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:11px;}
+
+  /* TOAST */
+  .toast{position:fixed;top:14px;right:14px;z-index:999;background:var(--surface2);border:1px solid #34d39966;
+    color:#34d399;padding:7px 14px;border-radius:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;
+    animation:fadeIn .2s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* PHASE NOTE */
+  .phase-note{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--muted);}
+  .input-preview{font-size:10px;margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-row">
+    <div>
+      <div class="eyebrow">中小企業診断士 2026</div>
+      <h1>STUDY TRACKER</h1>
+    </div>
+    <div class="exam-box">
+      <div class="exam-num" id="exam-days">—</div>
+      <div class="exam-lbl">days to exam</div>
+    </div>
+  </div>
+  <div class="total-row">
+    <span class="mono9" id="total-label">TOTAL 0.0h / 210h</span>
+    <span class="mono9" id="total-pct">0%</span>
+  </div>
+  <div class="bar-track">
+    <div class="bar-fill" id="total-bar" style="width:0%;background:linear-gradient(90deg,#4a9eff,#f59e0b,#34d399)"></div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('dashboard')" id="tb-dashboard"><span class="icon">⬛</span>ダッシュ</button>
+    <button class="tab-btn" onclick="showTab('record')"    id="tb-record"><span class="icon">✏️</span>今日の記録</button>
+    <button class="tab-btn" onclick="showTab('schedule')"  id="tb-schedule"><span class="icon">📅</span>週次</button>
+    <button class="tab-btn" onclick="showTab('target')"    id="tb-target"><span class="icon">🎯</span>目標</button>
+    <button class="tab-btn" onclick="showTab('history')"   id="tb-history"><span class="icon">📋</span>履歴</button>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ── -->
+<div class="body" id="tab-dashboard">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="s-total" style="color:#4a9eff">0h</div><div class="stat-lbl">累計学習</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-today" style="color:#f59e0b">0h</div><div class="stat-lbl">今日</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-need"  style="color:#34d399">—</div><div class="stat-lbl">必要/日</div></div>
+  </div>
+
+  <!-- フェーズ -->
+  <div class="card">
+    <div class="card-title">現在のフェーズ</div>
+    <div style="display:flex;gap:6px;margin-bottom:12px" id="phase-boxes"></div>
+    <div style="font-size:11px;color:#888;background:#0f0f14;border-radius:6px;padding:8px 10px" id="phase-msg"></div>
+  </div>
+
+  <div class="card-title">科目別 進捗</div>
+  <div id="dash-subjects"></div>
+  <div id="dash-alert"></div>
+</div>
+
+<!-- ── RECORD ── -->
+<div class="body" id="tab-record" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <div class="card-title" style="margin:0" id="rec-date"></div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--fin)" id="rec-today-total">0.0h</div>
+  </div>
+  <div class="phase-note" id="rec-phase-note"></div>
+  <div id="record-cards"></div>
+  <button class="save-btn" id="save-btn" onclick="commitToday()" disabled>✓  今日の記録を保存する</button>
+</div>
+
+<!-- ── SCHEDULE ── -->
+<div class="body" id="tab-schedule" style="display:none">
+  <div class="phase-tabs" id="sched-tabs"></div>
+  <div id="sched-dist"></div>
+  <div id="sched-weeks"></div>
+</div>
+
+<!-- ── TARGET ── -->
+<div class="body" id="tab-target" style="display:none">
+  <div class="card-title">科目別 目標設定</div>
+  <div class="card" style="font-size:11px;color:#888;line-height:1.7;margin-bottom:12px">
+    ⚠ 正答率60%未満スタート。3科目は「維持」ではなく「底上げ」が必要。<br>
+    財務は<strong style="color:var(--fin)">毎日最低30分</strong>の計算演習を死守すること。
+  </div>
+  <div id="target-subjects"></div>
+  <div class="card" style="background:var(--surface2);margin-top:4px">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center">
+      <div><div class="stat-num" id="tgt-done" style="color:#4a9eff">0h</div><div class="stat-lbl">累計</div></div>
+      <div><div class="stat-num" style="color:#f59e0b">210h</div><div class="stat-lbl">総目標</div></div>
+      <div><div class="stat-num" id="tgt-pct" style="color:#34d399">0%</div><div class="stat-lbl">達成率</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── HISTORY ── -->
+<div class="body" id="tab-history" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="card-title" style="margin:0">学習履歴</div>
+    <div class="mono9" id="hist-count">0日分</div>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// データ定義
+// ─────────────────────────────────────────
+const SUBJECTS = [
+  {id:"fin",name:"財務・会計",        short:"財務",target:40,color:"#f59e0b",status:"習得済",note:"最重要得点源→70点+",phase:[1,2,3]},
+  {id:"ops",name:"運営管理",          short:"運営",target:40,color:"#f87171",status:"未着手",note:"2次直結→5〜6月集中",phase:[1,2,3]},
+  {id:"eco",name:"経済学・経済政策",  short:"経済",target:30,color:"#4a9eff",status:"習得済",note:"60%未満→底上げ必須",phase:[1,2,3]},
+  {id:"biz",name:"企業経営理論",      short:"企経",target:30,color:"#34d399",status:"習得済",note:"2次直結→キーワード精度",phase:[1,2,3]},
+  {id:"law",name:"経営法務",          short:"法務",target:30,color:"#a78bfa",status:"未着手",note:"足切り注意→6〜7月集中",phase:[2,3]},
+  {id:"sys",name:"経営情報システム",  short:"情報",target:25,color:"#22d3ee",status:"未着手",note:"暗記型→6〜7月集中",phase:[2,3]},
+  {id:"sme",name:"中小企業経営・政策",short:"政策",target:15,color:"#fb923c",status:"未着手",note:"直前3週間のみ",phase:[3]},
+];
+const TOTAL_TARGET = 210;
+
+const PHASES = [
+  {n:1,label:"PH.1",period:"5/25〜6/14",color:"#4a9eff",
+   dist:[{id:"fin",h:4.5},{id:"ops",h:4.0},{id:"biz",h:3.0},{id:"eco",h:2.0},{id:"review",label:"振返り",h:1.5}]},
+  {n:2,label:"PH.2",period:"6/15〜7/13",color:"#f87171",
+   dist:[{id:"fin",h:4.0},{id:"law",h:3.0},{id:"sys",h:3.0},{id:"ops",h:2.0},{id:"biz",h:1.0},{id:"eco",h:1.0},{id:"sme",h:1.0}]},
+  {n:3,label:"PH.3",period:"7/14〜8/1",color:"#34d399",
+   dist:[{id:"fin",h:4.0},{id:"sme",h:3.0},{id:"ops",h:2.0},{id:"law",h:2.0},{id:"eco",h:1.5},{id:"biz",h:1.5},{id:"review",label:"振返り",h:0.5}]},
+];
+
+const WEEKS = [
+  {n:1,phase:1,range:"5/26（月）〜 5/30（金）",focus:"運営管理 始動週",target:15,days:[
+    {d:"月",main:"運営管理 テキスト①（生産管理 前半）",sub:"QC・IE・生産計画の基礎概念をインプット",slots:[{id:"ops",label:"運営",h:2.0},{id:"fin",label:"財務 計算",h:0.5},{id:"biz",label:"企経",h:0.5}]},
+    {d:"火",main:"財務 計算演習 ＋ 運営管理 テキスト①続き",sub:"CVP分析・損益計算 / 間違えた問題は解説まで読む",slots:[{id:"fin",label:"財務",h:1.5},{id:"ops",label:"運営",h:1.5}]},
+    {d:"水",main:"経済学 弱点論点 ＋ 企業経営 過去問1年分",sub:"経済: IS-LM・需給分析の苦手箇所をテキストで再確認",slots:[{id:"eco",label:"経済",h:1.5},{id:"biz",label:"企経",h:1.5}]},
+    {d:"木",main:"財務 過去問1年分（本番形式・時間計測）",sub:"解いた後は「なぜ間違えたか」を必ず言語化",slots:[{id:"fin",label:"財務",h:2.0},{id:"ops",label:"運営",h:1.0}]},
+    {d:"金",main:"W1 振り返り ＋ 運営管理 テキスト②（生産管理 後半）",sub:"今週の間違い問題を全科目まとめてリスト化",slots:[{id:"ops",label:"運営",h:1.5},{id:"review",label:"振返り",h:1.5}]},
+  ]},
+  {n:2,phase:1,range:"6/2（月）〜 6/6（金）",focus:"運営管理 完成 + 財務 強化",target:15,days:[
+    {d:"月",main:"運営管理 テキスト③（店舗販売管理）",sub:"商品管理・店舗レイアウト・物流の基礎",slots:[{id:"ops",label:"運営",h:2.0},{id:"fin",label:"財務 計算",h:1.0}]},
+    {d:"火",main:"財務 苦手論点 集中攻略",sub:"先週の間違いリストから出発。解法パターンを理解で定着",slots:[{id:"fin",label:"財務",h:2.0},{id:"biz",label:"企経",h:1.0}]},
+    {d:"水",main:"運営管理 過去問（R4・R3）",sub:"初見で解く。正答率を記録して弱点を把握",slots:[{id:"ops",label:"運営",h:2.5},{id:"eco",label:"経済",h:0.5}]},
+    {d:"木",main:"経済学 過去問1年分 ＋ 企業経営 論点整理",sub:"企経: マーケ・組織・戦略のキーワードを使える言葉に昇華",slots:[{id:"eco",label:"経済",h:1.5},{id:"biz",label:"企経",h:1.5}]},
+    {d:"金",main:"財務 過去問（R5・R4）＋ W2振り返り",sub:"財務の正答率が65%に届いているか確認",slots:[{id:"fin",label:"財務",h:2.0},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:3,phase:1,range:"6/9（月）〜 6/13（金）",focus:"法務・情報 始動",target:15,days:[
+    {d:"月",main:"経営法務 テキスト①（会社法・商法）",sub:"会社法は毎年必出。株式・機関設計を丁寧に",slots:[{id:"law",label:"法務",h:2.0},{id:"fin",label:"財務 計算",h:1.0}]},
+    {d:"火",main:"情報システム テキスト①（IT基礎・システム開発）",sub:"ITパスポート相当の知識があれば入りやすい",slots:[{id:"sys",label:"情報",h:2.0},{id:"biz",label:"企経",h:1.0}]},
+    {d:"水",main:"財務 過去問（R3・R2）＋ 経済 弱点補強",sub:"財務の通算正答率を記録・グラフ化すると伸びが見える",slots:[{id:"fin",label:"財務",h:2.0},{id:"eco",label:"経済",h:1.0}]},
+    {d:"木",main:"法務 テキスト②（知財・民法）＋ 情報 テキスト②",sub:"知財（特許・著作権）は2次でも出る。情報はDB・ネットワーク",slots:[{id:"law",label:"法務",h:1.5},{id:"sys",label:"情報",h:1.5}]},
+    {d:"金",main:"運営管理 過去問（R2・R1）＋ W3振り返り",sub:"4年分完了。正答率60%に届いていることを確認",slots:[{id:"ops",label:"運営",h:2.0},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:4,phase:2,range:"6/16（月）〜 6/20（金）",focus:"法務・情報 過去問突入",target:15,days:[
+    {d:"月",main:"経営法務 過去問（R5・R4）",sub:"初見で時間計測。40点未満なら翌日に同年を再演習",slots:[{id:"law",label:"法務",h:2.5},{id:"fin",label:"財務",h:0.5}]},
+    {d:"火",main:"情報システム 過去問（R5・R4）",sub:"セキュリティ・経営情報管理はほぼ毎年出る",slots:[{id:"sys",label:"情報",h:2.5},{id:"biz",label:"企経",h:0.5}]},
+    {d:"水",main:"財務 過去問（H30・H29）＋ 経済 過去問1年分",sub:"習得済3科目は週2回の演習で維持。止めると一気に落ちる",slots:[{id:"fin",label:"財務",h:2.0},{id:"eco",label:"経済",h:1.0}]},
+    {d:"木",main:"法務 or 情報 弱点論点 集中補強",sub:"前日の過去問で間違えた箇所をテキストに戻って再確認",slots:[{id:"law",label:"法務",h:1.5},{id:"sys",label:"情報",h:1.5}]},
+    {d:"金",main:"運営管理 過去問（維持）＋ 週振り返り",sub:"週1回の運営管理を止めない。企経も過去問0.5年で維持",slots:[{id:"ops",label:"運営",h:2.0},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:5,phase:2,range:"6/23（月）〜 6/27（金）",focus:"法務・情報 10年完成",target:15,days:[
+    {d:"月",main:"経営法務 過去問（R3・R2）弱点論点補強",sub:"頻出パターンが見えてくる。論点ごとに分類してノート化",slots:[{id:"law",label:"法務",h:2.5},{id:"fin",label:"財務 計算",h:0.5}]},
+    {d:"火",main:"情報システム 過去問（R3・R2）",sub:"AIやクラウドは近年の頻出トピック。確実に取る",slots:[{id:"sys",label:"情報",h:2.5},{id:"biz",label:"企経",h:0.5}]},
+    {d:"水",main:"財務 過去問（H28・H27）＋ 企経 過去問1年分",sub:"財務の正答率が70%に届いているか中間チェック",slots:[{id:"fin",label:"財務",h:1.5},{id:"biz",label:"企経",h:1.5}]},
+    {d:"木",main:"経済学 過去問1年分 ＋ 法務 補強",sub:"経済: マクロ・ミクロ両方の正答率を確認",slots:[{id:"eco",label:"経済",h:1.5},{id:"law",label:"法務",h:1.5}]},
+    {d:"金",main:"運営管理 過去問 ＋ W5振り返り",sub:"全科目の正答率一覧を作って弱点科目を特定",slots:[{id:"ops",label:"運営",h:2.0},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:6,phase:2,range:"6/30（月）〜 7/4（金）",focus:"政策スタート + 全科目ラップ",target:15,days:[
+    {d:"月",main:"中小企業政策 テキスト1周（暗記中心）",sub:"白書の数値・施策名は暗記カードに即落とす",slots:[{id:"sme",label:"政策",h:2.0},{id:"fin",label:"財務",h:1.0}]},
+    {d:"火",main:"法務 過去問（H30〜H28）",sub:"10年分完了を目指す。頻出論点は出題パターンを覚える",slots:[{id:"law",label:"法務",h:3.0}]},
+    {d:"水",main:"財務 ＋ 情報システム 過去問（H30〜）",sub:"財務の正答率が70%を超えているか確認",slots:[{id:"fin",label:"財務",h:1.5},{id:"sys",label:"情報",h:1.5}]},
+    {d:"木",main:"経済学 ＋ 企業経営理論 過去問（各1年分）",sub:"習得3科目の正答率が全体で65%超を確認",slots:[{id:"eco",label:"経済",h:1.5},{id:"biz",label:"企経",h:1.5}]},
+    {d:"金",main:"政策 過去問5年分 ＋ 週振り返り",sub:"政策はパターンが繰り返されやすい。焦らず積む",slots:[{id:"sme",label:"政策",h:2.0},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:7,phase:2,range:"7/7（月）〜 7/11（金）",focus:"全科目 仕上げ・模試準備",target:15,days:[
+    {d:"月",main:"財務 総合演習（H26〜H25 古い過去問）",sub:"計算パターンの総ざらい。得点源の最終仕上げ",slots:[{id:"fin",label:"財務",h:2.5},{id:"eco",label:"経済",h:0.5}]},
+    {d:"火",main:"法務＋情報 弱点論点 最終補強",sub:"今まで間違え続けた論点をテキストで完全に潰す",slots:[{id:"law",label:"法務",h:1.5},{id:"sys",label:"情報",h:1.5}]},
+    {d:"水",main:"運営管理 過去問（H29〜H27）仕上げ",sub:"10年分完了。苦手分野を全てリスト化して潰す",slots:[{id:"ops",label:"運営",h:2.5},{id:"biz",label:"企経",h:0.5}]},
+    {d:"木",main:"政策 暗記カード集中反復 ＋ 企経 論点整理",sub:"政策: 口頭で言えるか確認。言えない＝まだ弱い",slots:[{id:"sme",label:"政策",h:1.5},{id:"biz",label:"企経",h:1.5}]},
+    {d:"金",main:"全7科目 正答率チェック ＋ W7振り返り",sub:"60%未満の科目があれば来週の模試週前に緊急対処",slots:[{id:"review",label:"全科目確認",h:3.0}]},
+  ]},
+  {n:8,phase:3,range:"7/14（月）〜 7/18（金）",focus:"全科目 模試モード突入",target:15,days:[
+    {d:"月",main:"財務＋経済 模擬試験形式（各1年・時間計測）",sub:"財務80分・経済60分の本番時間で解く。終了後は採点のみ",slots:[{id:"fin",label:"財務",h:1.5},{id:"eco",label:"経済",h:1.5}]},
+    {d:"火",main:"月曜模試 解説精読 ＋ 弱点論点 個別補強",sub:"「なぜ間違えたか」を3パターンに分類（知識不足/読み違い/計算ミス）",slots:[{id:"review",label:"解説分析",h:3.0}]},
+    {d:"水",main:"運営管理＋法務 模擬試験形式",sub:"足切りライン40点を絶対に下回らないことを確認",slots:[{id:"ops",label:"運営",h:1.5},{id:"law",label:"法務",h:1.5}]},
+    {d:"木",main:"企業経営＋情報システム 模擬試験形式 ＋ 解説",sub:"企経は「キーワードで書ける」か意識。2次の答案練習も兼ねる",slots:[{id:"biz",label:"企経",h:1.5},{id:"sys",label:"情報",h:1.5}]},
+    {d:"金",main:"政策 暗記カード反復 ＋ 財務 計算 ＋ 振り返り",sub:"政策は隙間時間にカードを見るだけでも効く。財務は毎日止めない",slots:[{id:"sme",label:"政策",h:1.5},{id:"fin",label:"財務",h:0.5},{id:"review",label:"振返り",h:1.0}]},
+  ]},
+  {n:9,phase:3,range:"7/21（月）〜 7/25（金）",focus:"弱点 最終補強",target:15,days:[
+    {d:"月",main:"最弱科目 集中補強（60%未達科目を優先）",sub:"W8模試で最も正答率が低かった科目に3時間全振り",slots:[{id:"ops",label:"弱点科目",h:3.0}]},
+    {d:"火",main:"財務 最終演習（H30以前 古い過去問）",sub:"古い年度は計算パターン確認用。得点源の仕上げ",slots:[{id:"fin",label:"財務",h:2.5},{id:"eco",label:"経済",h:0.5}]},
+    {d:"水",main:"全7科目 頻出論点まとめノート 最終確認",sub:"「書いてあるものを読む」日。新しい問題には手を出さない",slots:[{id:"review",label:"総復習",h:3.0}]},
+    {d:"木",main:"政策 暗記カード最終 ＋ 法務・情報 頻出確認",sub:"政策: 数字を覚えているか口頭で確認（言えない＝まだ弱い）",slots:[{id:"sme",label:"政策",h:1.5},{id:"law",label:"法務",h:0.75},{id:"sys",label:"情報",h:0.75}]},
+    {d:"金",main:"前日調整日 ＋ 持ち物・会場確認",sub:"学習は軽め。体調・睡眠最優先。会場・電卓の確認必須",slots:[{id:"review",label:"軽め復習",h:2.0},{id:"review",label:"準備確認",h:1.0}]},
+  ]},
+  {n:10,phase:3,range:"7/28（月）〜 8/1（土）1次試験",focus:"直前最終週 → 本番",target:10,days:[
+    {d:"月",main:"財務＋経済 軽め演習（2〜3年分を流す）",sub:"重い演習はしない。「できる感覚」を確認するだけ",slots:[{id:"fin",label:"財務",h:1.5},{id:"eco",label:"経済",h:0.5}]},
+    {d:"火",main:"企経＋運営 軽め演習 ＋ 政策 暗記最終確認",sub:"苦手箇所のみに絞る。広げない",slots:[{id:"biz",label:"企経",h:1.0},{id:"ops",label:"運営",h:0.5},{id:"sme",label:"政策",h:0.5}]},
+    {d:"水",main:"法務＋情報 頻出論点 最終見直しのみ",sub:"新しい問題は解かない。ノートを眺める程度",slots:[{id:"law",label:"法務",h:1.0},{id:"sys",label:"情報",h:1.0}]},
+    {d:"木",main:"完全休息日 or 軽い散歩＋暗記カード",sub:"勉強しすぎない。体と頭を試験当日に合わせる",slots:[{id:"review",label:"休息・軽確認",h:1.0}]},
+    {d:"金",main:"前日 — 持ち物確認・早寝",sub:"電卓・受験票・筆記用具。22時就寝を目標に",slots:[{id:"review",label:"準備のみ",h:0.5}]},
+    {d:"土",main:"🏆 1次試験 本番（8/1・8/2）",sub:"8/1: 経済・財務・企経・運営  8/2: 法務・情報・政策",slots:[]},
+  ]},
+];
+
+// ─────────────────────────────────────────
+// 状態管理
+// ─────────────────────────────────────────
+let logs = {};
+let inputBuf = {};
+let activePhaseTab = getCurrentPhase();
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function daysUntil() { return Math.max(0, Math.ceil((new Date("2026-08-01") - new Date()) / 86400000)); }
+function getCurrentPhase() {
+  const d=new Date(), m=d.getMonth()+1, day=d.getDate();
+  if (m<6||(m===6&&day<=14)) return 1;
+  if (m<7||(m===7&&day<=13)) return 2;
+  return 3;
+}
+function getSubject(id) { return SUBJECTS.find(s=>s.id===id)||{color:"#555",short:id,name:id}; }
+function getTotals() {
+  const t={}; SUBJECTS.forEach(s=>t[s.id]=0);
+  for (const day of Object.values(logs))
+    for (const [id,h] of Object.entries(day))
+      if (t[id]!==undefined) t[id]+=h;
+  return t;
+}
+function getTodayTotal() { return Object.values(logs[todayKey()]||{}).reduce((s,v)=>s+v,0); }
+
+// ─────────────────────────────────────────
+// ストレージ (localStorage — GitHub Pages用)
+// ─────────────────────────────────────────
+function loadData() {
+  try {
+    const raw = localStorage.getItem("shindan-logs");
+    if (raw) logs = JSON.parse(raw);
+  } catch(_) {}
+}
+function saveData() {
+  try { localStorage.setItem("shindan-logs", JSON.stringify(logs)); }
+  catch(_) {}
+}
+
+// ─────────────────────────────────────────
+// UI ヘルパー
+// ─────────────────────────────────────────
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  setTimeout(()=>{ el.style.display="none"; }, 2200);
+}
+
+function pct(done, target) { return Math.min(100, done/target*100); }
+
+function barHTML(p, color, h=4) {
+  return `<div class="bar-track" style="height:${h}px"><div class="bar-fill" style="width:${p.toFixed(1)}%;background:${color};height:100%"></div></div>`;
+}
+
+function slotHTML(sl) {
+  const s = getSubject(sl.id);
+  return `<span class="slot" style="background:${s.color}22;color:${s.color}">${sl.label} ${sl.h}h</span>`;
+}
+
+// ─────────────────────────────────────────
+// TAB 切り替え
+// ─────────────────────────────────────────
+const TABS = ["dashboard","record","schedule","target","history"];
+function showTab(id) {
+  TABS.forEach(t=>{
+    document.getElementById("tab-"+t).style.display = t===id?"block":"none";
+    document.getElementById("tb-"+t).classList.toggle("active", t===id);
+  });
+  if (id==="schedule") renderSchedule();
+  if (id==="record")   renderRecord();
+  if (id==="target")   renderTarget();
+  if (id==="history")  renderHistory();
+  renderHeader();
+  renderDashboard();
+}
+
+// ─────────────────────────────────────────
+// HEADER
+// ─────────────────────────────────────────
+function renderHeader() {
+  const t = getTotals();
+  const done = Object.values(t).reduce((s,v)=>s+v,0);
+  const days = daysUntil();
+  document.getElementById("exam-days").textContent = days;
+  document.getElementById("total-label").textContent = `TOTAL ${done.toFixed(1)}h / ${TOTAL_TARGET}h`;
+  document.getElementById("total-pct").textContent = `${Math.round(done/TOTAL_TARGET*100)}%`;
+  document.getElementById("total-bar").style.width = `${Math.min(100,done/TOTAL_TARGET*100)}%`;
+}
+
+// ─────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────
+function renderDashboard() {
+  const t = getTotals();
+  const done = Object.values(t).reduce((s,v)=>s+v,0);
+  const today = getTodayTotal();
+  const days = daysUntil();
+  const phase = getCurrentPhase();
+  const need = days>0 ? (TOTAL_TARGET-done)/days : 0;
+
+  document.getElementById("s-total").textContent = done.toFixed(1)+"h";
+  document.getElementById("s-today").textContent = today.toFixed(1)+"h";
+  document.getElementById("s-need").textContent  = days>0 ? need.toFixed(1)+"h" : "—";
+  document.getElementById("s-need").style.color  = need>3?"#f87171":"#34d399";
+
+  // フェーズボックス
+  document.getElementById("phase-boxes").innerHTML = PHASES.map(p=>`
+    <div style="flex:1;padding:8px 6px;border-radius:8px;border:1px solid ${p.n===phase?p.color+"88":"#2a2a38"};background:${p.n===phase?p.color+"18":"transparent"};text-align:center">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${p.n===phase?p.color:"#666"}">${p.label}</div>
+      <div style="font-size:9px;color:#666;margin-top:2px">${p.period}</div>
+      ${p.n===phase?`<div style="font-size:8px;color:${p.color};margin-top:3px">◀ 今ここ</div>`:""}
+    </div>`).join("");
+
+  const msgs = {1:"▸ 運営管理のインプット完成 & 習得3科目の底上げが最優先",2:"▸ 法務・情報・政策を速攻でインプット。財務は週2回演習で維持",3:"▸ 全科目を模試形式で通す。足切り（40点未満）は絶対に出さない"};
+  document.getElementById("phase-msg").textContent = msgs[phase];
+
+  // 科目別
+  document.getElementById("dash-subjects").innerHTML = SUBJECTS.map(s=>{
+    const d=t[s.id]||0, p=pct(d,s.target);
+    return `<div class="card" style="padding:10px 12px;margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="dot" style="background:${s.color}"></div>
+          <span style="font-size:12px;font-weight:600">${s.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:${s.color}">${d.toFixed(1)}/${s.target}h</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#666">${Math.round(p)}%</span>
+        </div>
+      </div>
+      ${barHTML(p, s.color, 4)}
+    </div>`;
+  }).join("");
+
+  // アラート
+  const elapsed = Math.max(1, 70-days);
+  const behind = SUBJECTS.filter(s => s.phase.includes(phase) && (t[s.id]||0) < s.target*(elapsed/70)*0.65);
+  if (behind.length>0) {
+    document.getElementById("dash-alert").innerHTML = `<div class="alert-bad">
+      <div style="color:#fca5a5;font-weight:700;margin-bottom:5px">⚠ ペース遅れ検知</div>
+      ${behind.map(s=>`<div style="font-size:11px;color:#f87171;margin-bottom:2px">· ${s.name}：目標ペースより遅れています</div>`).join("")}
+    </div>`;
+  } else {
+    document.getElementById("dash-alert").innerHTML = `<div class="alert-ok"><span style="color:#34d399;font-size:11px">✓ 全体的にペース内です。このまま継続しましょう</span></div>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// RECORD
+// ─────────────────────────────────────────
+function renderRecord() {
+  const t = getTotals();
+  const phase = getCurrentPhase();
+  document.getElementById("rec-date").textContent = todayKey() + " の記録";
+  document.getElementById("rec-today-total").textContent = getTodayTotal().toFixed(1)+"h";
+  document.getElementById("rec-phase-note").textContent = `フェーズ${phase} — 推奨科目に集中。+ボタンで素早く入力できます`;
+
+  document.getElementById("record-cards").innerHTML = SUBJECTS.map(s=>{
+    const done=t[s.id]||0, p=pct(done,s.target), isPhase=s.phase.includes(phase);
+    const todayVal=(logs[todayKey()]||{})[s.id]||0;
+    const buf=parseFloat(inputBuf[s.id])||0;
+    return `
+    <div class="input-card" style="opacity:${isPhase?1:0.55};border-color:${isPhase?s.color+"44":"#2a2a38"}">
+      <div class="input-top">
+        <div class="dot" style="background:${s.color}"></div>
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:600">${s.name}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#666;margin-top:1px">
+            累計 ${done.toFixed(1)}h / 目標 ${s.target}h${todayVal>0?` （今日 ${todayVal.toFixed(1)}h済）`:""}
+          </div>
+        </div>
+        ${!isPhase?`<span style="font-size:9px;color:#666;border:1px solid #333;border-radius:4px;padding:1px 5px">後半〜</span>`:""}
+      </div>
+      ${barHTML(p, s.color, 3)}
+      <div class="chip-row" style="margin-top:8px">
+        <span style="font-size:10px;color:#666;margin-right:2px">追加：</span>
+        ${[0.5,1,1.5,2,2.5,3].map(v=>`
+          <button class="chip" style="border-color:${s.color}66;color:${s.color}"
+            onclick="addInput('${s.id}',${v})">+${v}</button>`).join("")}
+        <input class="num-input" type="number" min="0" max="8" step="0.5"
+          id="inp-${s.id}" value="${inputBuf[s.id]||""}" placeholder="手入力"
+          style="border-color:${s.color}44"
+          oninput="setInput('${s.id}',this.value)">
+        ${buf>0?`<span style="font-size:10px;color:${s.color};font-family:'IBM Plex Mono',monospace">+${buf.toFixed(1)}h</span>`:""}
+      </div>
+    </div>`;
+  }).join("");
+  updateSaveBtn();
+}
+
+function addInput(id, v) {
+  inputBuf[id] = ((parseFloat(inputBuf[id])||0)+v).toFixed(1);
+  renderRecord();
+}
+function setInput(id, v) {
+  inputBuf[id] = v;
+  updateSaveBtn();
+  document.getElementById("rec-today-total").textContent = getTodayTotal().toFixed(1)+"h";
+}
+function updateSaveBtn() {
+  const hasVal = Object.values(inputBuf).some(v=>parseFloat(v)>0);
+  document.getElementById("save-btn").disabled = !hasVal;
+}
+function commitToday() {
+  const key = todayKey();
+  const merged = {...(logs[key]||{})};
+  for (const [id,val] of Object.entries(inputBuf)) {
+    const n=parseFloat(val)||0;
+    if (n>0) merged[id]=(merged[id]||0)+n;
+  }
+  logs[key]=merged; inputBuf={};
+  saveData(); showToast("✓ 保存しました");
+  renderRecord(); renderHeader(); renderDashboard();
+}
+
+// ─────────────────────────────────────────
+// SCHEDULE
+// ─────────────────────────────────────────
+function renderSchedule() {
+  // フェーズタブ
+  document.getElementById("sched-tabs").innerHTML = PHASES.map(p=>`
+    <button class="phase-tab" id="ptab-${p.n}"
+      style="background:${activePhaseTab===p.n?p.color:"#16161f"};color:${activePhaseTab===p.n?"#0f0f14":"#666"}"
+      onclick="switchPhaseTab(${p.n})">
+      ${p.label}<span class="sub">${p.period}</span>
+    </button>`).join("");
+
+  renderPhaseDist();
+  renderWeeks();
+}
+function switchPhaseTab(n) {
+  activePhaseTab=n; renderSchedule();
+}
+function renderPhaseDist() {
+  const ph = PHASES.find(p=>p.n===activePhaseTab);
+  document.getElementById("sched-dist").innerHTML = `<div class="dist-card">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#666;margin-bottom:8px;letter-spacing:1px">PHASE ${ph.n} 週次配分（15h/週）</div>
+    ${ph.dist.map(d=>{ const s=getSubject(d.id); return `
+      <div class="dist-row">
+        <div class="dist-lbl" style="color:${s.color||"#555"}">${d.label||s.name||d.id}</div>
+        <div class="dist-bar"><div style="height:100%;width:${d.h/15*100}%;background:${s.color||"#555"};border-radius:3px"></div></div>
+        <div class="dist-num">${d.h}h</div>
+      </div>`; }).join("")}
+  </div>`;
+}
+function renderWeeks() {
+  document.getElementById("sched-weeks").innerHTML = WEEKS.filter(w=>w.phase===activePhaseTab).map(w=>`
+    <div class="week-block">
+      <div class="week-head" onclick="toggleWeek(${w.n})">
+        <div class="week-stripe" style="background:${PHASES.find(p=>p.n===w.phase).color}"></div>
+        <div class="week-info">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="week-label" style="color:${PHASES.find(p=>p.n===w.phase).color}">W${w.n}</span>
+            <span class="week-range">${w.range}</span>
+          </div>
+          <div class="week-focus">${w.focus}</div>
+        </div>
+        <span class="week-target" style="color:${PHASES.find(p=>p.n===w.phase).color}">目標${w.target}h</span>
+        <span class="week-arrow" id="arr-${w.n}">›</span>
+      </div>
+      <div class="week-body" id="wbody-${w.n}" style="display:none">
+        ${w.days.map(d=>`
+          <div class="day-row">
+            <div class="day-label" style="background:${d.d==="土"||d.d==="日"?"#f59e0b":PHASES.find(p=>p.n===w.phase).color}">${d.d}</div>
+            <div class="day-content">
+              <div class="day-main">${d.main}</div>
+              <div class="day-sub">${d.sub}</div>
+              <div class="slot-row">${d.slots.map(sl=>slotHTML(sl)).join("")}</div>
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+}
+function toggleWeek(n) {
+  const body=document.getElementById("wbody-"+n), arr=document.getElementById("arr-"+n);
+  const open=body.style.display==="none";
+  body.style.display=open?"block":"none";
+  arr.style.transform=open?"rotate(90deg)":"";
+}
+
+// ─────────────────────────────────────────
+// TARGET
+// ─────────────────────────────────────────
+function renderTarget() {
+  const t=getTotals(), done=Object.values(t).reduce((s,v)=>s+v,0), days=daysUntil();
+  document.getElementById("tgt-done").textContent=done.toFixed(1)+"h";
+  document.getElementById("tgt-pct").textContent=Math.round(done/TOTAL_TARGET*100)+"%";
+
+  document.getElementById("target-subjects").innerHTML = SUBJECTS.map(s=>{
+    const d=t[s.id]||0, p=pct(d,s.target), rem=Math.max(0,s.target-d), perDay=days>0?rem/days:0;
+    const st=p>=100?"✅ 完了":p>=70?"⬆ 順調":p>=40?"⬛ 進行中":"⚠ 要強化";
+    const sc=p>=100?"#34d399":p>=70?"#4a9eff":p>=40?"#f59e0b":"#f87171";
+    return `<div class="subj-card">
+      <div class="subj-top">
+        <div>
+          <div class="subj-name-row">
+            <div class="dot" style="width:9px;height:9px;background:${s.color}"></div>
+            <span style="font-size:13px;font-weight:700">${s.name}</span>
+            <span style="font-size:9px;padding:1px 6px;border-radius:3px;background:${s.status==="習得済"?"rgba(52,211,153,.15)":"rgba(248,113,113,.15)"};color:${s.status==="習得済"?"#34d399":"#f87171"}">${s.status}</span>
+          </div>
+          <div class="subj-meta">${s.note}</div>
+        </div>
+        <span style="font-size:9px;padding:2px 8px;border-radius:10px;background:${sc}22;color:${sc};flex-shrink:0">${st}</span>
+      </div>
+      <div class="bar-track-lg"><div class="bar-fill" style="width:${p.toFixed(1)}%;background:${s.color};height:100%"></div></div>
+      <div class="subj-mini-stats">
+        <div class="mini-stat"><div class="mini-lbl">目標</div><div class="mini-val" style="color:${s.color}">${s.target}h</div></div>
+        <div class="mini-stat"><div class="mini-lbl">累計</div><div class="mini-val" style="color:${s.color}">${d.toFixed(1)}h</div></div>
+        <div class="mini-stat"><div class="mini-lbl">残り</div><div class="mini-val" style="color:${p>=100?"#34d399":s.color}">${p>=100?"達成!":rem.toFixed(1)+"h"}</div></div>
+      </div>
+      ${p<100&&days>0?`<div style="margin-top:6px;font-size:10px;color:${perDay>2?"#f87171":"#888"};font-family:'IBM Plex Mono',monospace">→ 1日あたり ${perDay.toFixed(1)}h 必要${perDay>2?" ⚠":""}</div>`:""}
+    </div>`;
+  }).join("");
+}
+
+// ─────────────────────────────────────────
+// HISTORY
+// ─────────────────────────────────────────
+function renderHistory() {
+  const entries = Object.entries(logs).sort((a,b)=>b[0].localeCompare(a[0]));
+  document.getElementById("hist-count").textContent = entries.length+"日分";
+  if (entries.length===0) {
+    document.getElementById("history-list").innerHTML = `<div style="color:#666;text-align:center;padding:48px 0">まだ記録がありません</div>`;
+    return;
+  }
+  document.getElementById("history-list").innerHTML = entries.map(([date,day])=>{
+    const dt=Object.values(day).reduce((s,v)=>s+v,0);
+    const isToday=date===todayKey();
+    const tags=SUBJECTS.filter(s=>day[s.id]).map(s=>`
+      <span style="font-size:9px;padding:1px 7px;border-radius:10px;background:${s.color}22;color:${s.color};font-family:'IBM Plex Mono',monospace">${s.short} ${(day[s.id]).toFixed(1)}h</span>`).join("");
+    const bars=SUBJECTS.map(s=>{ const h=day[s.id]||0; return h?`<div style="flex:${h};background:${s.color}"></div>`:""; }).join("");
+    return `<div class="hist-card" style="border-color:${isToday?"#f59e0b44":"#2a2a38"}">
+      <div class="hist-top">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:${isToday?"#f59e0b":"#888"}">${date}${isToday?" (今日)":""}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:#e8e4dc">${dt.toFixed(1)}h</span>
+      </div>
+      <div class="hist-bar">${bars}</div>
+      <div class="hist-tags">${tags}</div>
+      <button class="del-btn" onclick="deleteLog('${date}')">削除</button>
+    </div>`;
+  }).join("");
+}
+function deleteLog(date) {
+  if (!confirm(`${date}の記録を削除しますか？`)) return;
+  delete logs[date]; saveData(); showToast("削除しました");
+  renderHistory(); renderHeader(); renderDashboard();
+}
+
+// ─────────────────────────────────────────
+// 初期化
+// ─────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", ()=>{
+  loadData();
+  renderHeader();
+  renderDashboard();
+  renderRecord();
+});
+</script>
+</body>
+</html>
